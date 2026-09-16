@@ -11,12 +11,14 @@
   pkgs,
   ...
 }: let
-  cfg = config.nixos-fairphone-fp5.audio;
+  fp5 = config.hardware.fairphone5;
+  cfg = fp5.audio;
 in {
-  options.nixos-fairphone-fp5.audio = {
+  options.hardware.fairphone5.audio = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = fp5.enable;
+      defaultText = lib.literalExpression "config.hardware.fairphone5.enable";
       description = ''
         Enable audio support for Fairphone 5.
 
@@ -26,41 +28,51 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    # Attach the FastRPC server to the ADSP sensors protection domain and expose
-    # its HexagonFS files. The explicit device path is required because the
-    # conventional /usr/share/qcom path does not contain package files on NixOS.
-    systemd.services.hexagonrpcd-adsp-sensorspd = {
-      description = "Qualcomm ADSP FastRPC server (sensorspd)";
-      wantedBy = ["multi-user.target"];
-      after = ["local-fs.target"];
+  config = lib.mkMerge [
+    {
+      assertions = [
+        {
+          assertion = !cfg.enable || fp5.enable;
+          message = "`hardware.fairphone5.audio.enable` requires `hardware.fairphone5.enable`.";
+        }
+      ];
+    }
+    (lib.mkIf (fp5.enable && cfg.enable) {
+      # Attach the FastRPC server to the ADSP sensors protection domain and expose
+      # its HexagonFS files. The explicit device path is required because the
+      # conventional /usr/share/qcom path does not contain package files on NixOS.
+      systemd.services.hexagonrpcd-adsp-sensorspd = {
+        description = "Qualcomm ADSP FastRPC server (sensorspd)";
+        wantedBy = ["multi-user.target"];
+        after = ["local-fs.target"];
 
-      serviceConfig = {
-        ExecStart = "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-adsp -d adsp -s -R ${pkgs.firmware-fairphone-fp5}/usr/share/qcom/qcm6490/Fairphone/fp5";
-        Restart = "on-failure";
-        RestartSec = "3";
+        serviceConfig = {
+          ExecStart = "${pkgs.hexagonrpc}/bin/hexagonrpcd -f /dev/fastrpc-adsp -d adsp -s -R ${pkgs.firmware-fairphone-fp5}/usr/share/qcom/qcm6490/Fairphone/fp5";
+          Restart = "on-failure";
+          RestartSec = "3";
+        };
       };
-    };
 
-    # Use PipeWire with the Qualcomm-specific WirePlumber configuration.
-    services.pulseaudio.enable = lib.mkForce false;
-    security.rtkit.enable = true;
-    services.pipewire = {
-      enable = true;
+      # Use PipeWire with the Qualcomm-specific WirePlumber configuration.
+      services.pulseaudio.enable = lib.mkForce false;
+      security.rtkit.enable = true;
+      services.pipewire = {
+        enable = true;
 
-      alsa.enable = true;
-      alsa.support32Bit = true;
-      pulse.enable = true;
+        alsa.enable = true;
+        alsa.support32Bit = true;
+        pulse.enable = true;
 
-      wireplumber.configPackages = [pkgs.wireplumber-config-fairphone-fp5];
-    };
+        wireplumber.configPackages = [pkgs.wireplumber-config-fairphone-fp5];
+      };
 
-    # Point both audio user services at the Fairphone 5 UCM2 profile tree.
-    systemd.user.services.pipewire.environment = {
-      ALSA_CONFIG_UCM2 = "${pkgs.alsa-ucm-conf-fairphone-fp5}/share/alsa/ucm2";
-    };
-    systemd.user.services.wireplumber.environment = {
-      ALSA_CONFIG_UCM2 = "${pkgs.alsa-ucm-conf-fairphone-fp5}/share/alsa/ucm2";
-    };
-  };
+      # Point both audio user services at the Fairphone 5 UCM2 profile tree.
+      systemd.user.services.pipewire.environment = {
+        ALSA_CONFIG_UCM2 = "${pkgs.alsa-ucm-conf-fairphone-fp5}/share/alsa/ucm2";
+      };
+      systemd.user.services.wireplumber.environment = {
+        ALSA_CONFIG_UCM2 = "${pkgs.alsa-ucm-conf-fairphone-fp5}/share/alsa/ucm2";
+      };
+    })
+  ];
 }
