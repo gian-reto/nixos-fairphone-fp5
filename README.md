@@ -74,6 +74,9 @@ If you want to use NixOS on your own Fairphone 5, the example configurations pro
         # Import the Fairphone 5 NixOS module.
         nixos-fairphone-fp5.nixosModules.default
 
+        # Activate the device-specific hardware configuration.
+        { hardware.fairphone5.enable = true; }
+
         # Import your own custom configuration.
         ./hosts/my-fairphone/default.nix
       ];

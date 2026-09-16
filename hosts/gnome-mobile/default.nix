@@ -1,8 +1,7 @@
 {pkgs, ...}: {
-  networking.hostName = "fairphone";
+  hardware.fairphone5.enable = true;
 
-  # Enable Qualcomm modem support.
-  nixos-fairphone-fp5.modem.enable = true;
+  networking.hostName = "fairphone";
 
   # Enable experimental Nix features (flakes).
   nix.settings.experimental-features = ["nix-command" "flakes"];

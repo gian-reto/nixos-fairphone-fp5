@@ -13,12 +13,14 @@
   pkgs,
   ...
 }: let
-  cfg = config.nixos-fairphone-fp5.bootmac;
+  fp5 = config.hardware.fairphone5;
+  cfg = fp5.bootmac;
 in {
-  options.nixos-fairphone-fp5.bootmac = {
+  options.hardware.fairphone5.bootmac = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = fp5.enable;
+      defaultText = lib.literalExpression "config.hardware.fairphone5.enable";
       description = ''
         Enable bootmac to configure MAC addresses at boot.
       '';
@@ -79,53 +81,63 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    # Ensure bootmac package is available.
-    environment.systemPackages = with pkgs; [
-      bootmac
-    ];
+  config = lib.mkMerge [
+    {
+      assertions = [
+        {
+          assertion = !cfg.enable || fp5.enable;
+          message = "`hardware.fairphone5.bootmac.enable` requires `hardware.fairphone5.enable`.";
+        }
+      ];
+    }
+    (lib.mkIf (fp5.enable && cfg.enable) {
+      # Ensure bootmac package is available.
+      environment.systemPackages = with pkgs; [
+        bootmac
+      ];
 
-    # Systemd service to set Bluetooth MAC address before `bluetoothd` starts.
-    systemd.services.bootmac-bluetooth = lib.mkIf cfg.bluetooth.enable {
-      description = "Set Bluetooth MAC address";
+      # Systemd service to set Bluetooth MAC address before `bluetoothd` starts.
+      systemd.services.bootmac-bluetooth = lib.mkIf cfg.bluetooth.enable {
+        description = "Set Bluetooth MAC address";
 
-      # Wait for the Bluetooth device to be available.
-      after = ["sys-subsystem-bluetooth-devices-${cfg.bluetooth.interface}.device"];
-      requires = ["sys-subsystem-bluetooth-devices-${cfg.bluetooth.interface}.device"];
+        # Wait for the Bluetooth device to be available.
+        after = ["sys-subsystem-bluetooth-devices-${cfg.bluetooth.interface}.device"];
+        requires = ["sys-subsystem-bluetooth-devices-${cfg.bluetooth.interface}.device"];
 
-      # Run before bluetooth.service starts.
-      before = ["bluetooth.service"];
-      wantedBy = ["bluetooth.service"];
+        # Run before bluetooth.service starts.
+        before = ["bluetooth.service"];
+        wantedBy = ["bluetooth.service"];
 
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.bootmac}/bin/bootmac --bluetooth-if ${cfg.bluetooth.interface} --prefix ${cfg.macPrefix}";
-        Environment = "BT_TIMEOUT=${toString cfg.timeout}";
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.bootmac}/bin/bootmac --bluetooth-if ${cfg.bluetooth.interface} --prefix ${cfg.macPrefix}";
+          Environment = "BT_TIMEOUT=${toString cfg.timeout}";
+        };
       };
-    };
 
-    # Systemd service to set WiFi MAC address before network starts.
-    systemd.services.bootmac-wifi = lib.mkIf cfg.wifi.enable {
-      description = "Set WiFi MAC address";
+      # Systemd service to set WiFi MAC address before network starts.
+      systemd.services.bootmac-wifi = lib.mkIf cfg.wifi.enable {
+        description = "Set WiFi MAC address";
 
-      # Wait for the WiFi network device to be available.
-      after = ["sys-subsystem-net-devices-${cfg.wifi.interface}.device"];
-      requires = ["sys-subsystem-net-devices-${cfg.wifi.interface}.device"];
+        # Wait for the WiFi network device to be available.
+        after = ["sys-subsystem-net-devices-${cfg.wifi.interface}.device"];
+        requires = ["sys-subsystem-net-devices-${cfg.wifi.interface}.device"];
 
-      # Run before network starts.
-      before = ["network-pre.target"];
-      wantedBy = ["network-pre.target"];
+        # Run before network starts.
+        before = ["network-pre.target"];
+        wantedBy = ["network-pre.target"];
 
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.bootmac}/bin/bootmac --wlan-if ${cfg.wifi.interface} --prefix ${cfg.macPrefix}";
-        Environment = "WLAN_TIMEOUT=${toString cfg.timeout}";
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.bootmac}/bin/bootmac --wlan-if ${cfg.wifi.interface} --prefix ${cfg.macPrefix}";
+          Environment = "WLAN_TIMEOUT=${toString cfg.timeout}";
+        };
       };
-    };
 
-    # Ensure bluez is available for btmgmt command (required for Bluetooth).
-    services.blueman.enable = lib.mkIf cfg.bluetooth.enable true;
-  };
+      # Ensure bluez is available for btmgmt command (required for Bluetooth).
+      services.blueman.enable = lib.mkIf cfg.bluetooth.enable true;
+    })
+  ];
 }

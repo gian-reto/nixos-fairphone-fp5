@@ -203,12 +203,15 @@ in {
     programs.calls.enable = cfg.installDefaultApps;
 
     # Ensure ModemManager is started before NetworkManager.
-    systemd.services.ModemManager = lib.mkIf config.nixos-fairphone-fp5.modem.enable {
-      aliases = ["dbus-org.freedesktop.ModemManager1.service"];
-      wantedBy = ["NetworkManager.service"];
-      partOf = ["NetworkManager.service"];
-      after = ["NetworkManager.service"];
-    };
+    systemd.services.ModemManager =
+      lib.mkIf (
+        config.hardware.fairphone5.enable && config.hardware.fairphone5.modem.enable
+      ) {
+        aliases = ["dbus-org.freedesktop.ModemManager1.service"];
+        wantedBy = ["NetworkManager.service"];
+        partOf = ["NetworkManager.service"];
+        after = ["NetworkManager.service"];
+      };
 
     # Enable Bluetooth.
     hardware.bluetooth = lib.mkIf cfg.bluetooth.enable {
