@@ -13,7 +13,6 @@
 }: let
   fp5 = config.hardware.fairphone5;
   cfg = fp5.audio;
-  dummystreamhack = pkgs.callPackage ../../packages/dummystreamhack {};
 in {
   options.hardware.fairphone5.audio = {
     enable = lib.mkOption {
@@ -46,7 +45,7 @@ in {
         description = "Qualcomm voice-call ALSA stream";
 
         serviceConfig = {
-          ExecStart = "${dummystreamhack}/bin/dummystreamhack %I";
+          ExecStart = "${pkgs.dummystreamhack}/bin/dummystreamhack %I";
           KillMode = "process";
         };
       };
