@@ -1,6 +1,5 @@
 {
   fetchFromGitHub,
-  fetchurl,
   lib,
   linuxKernel,
   runCommand,
@@ -9,15 +8,15 @@
 }: let
   # Note: Keep this in sync with the Makefile in the pinned
   # https://github.com/sc7280-mainline/linux source.
-  kernelVersion = "7.1.2";
+  kernelVersion = "7.3.0";
 
   # Kernel source from https://github.com/sc7280-mainline/linux.
   kernelSrc = fetchFromGitHub {
     owner = "sc7280-mainline";
     repo = "linux";
     # Note: Update the `kernelVersion` above when updating this revision.
-    rev = "17425f528fe51fef6e86847e92baffab3b78623e";
-    hash = "sha256-Q4mFSrRUS1+RIoPpdTxHr1lg5Ba2H9EPGJB20yOnKT0=";
+    rev = "1b3c9b318bdc8f8a8f0c54356b2d6f6123714253";
+    hash = "sha256-cdx7sVnslqeG0nouwecV/OnTs7Sf6Z4KZTkoSAfoVf0=";
   };
 
   # Upstream postmarketOS configuration for the SC7280 device, see:
@@ -116,19 +115,8 @@ in
     features.efiBootStub = true;
     kernelPatches = [
       {
-        name = "fp5-q6voice";
-        patch = fetchurl {
-          url = "https://github.com/wrenix/linux/compare/17425f528fe51fef6e86847e92baffab3b78623e...6c1c703999e3f5438fa050fc24271ef6e9e7f972.diff";
-          hash = "sha256-t8OWCVkzp14bpB8KCmdaHITH0krMdzDKOt+US5Tr9xU=";
-        };
-      }
-      {
         name = "hci-qca-drop-unused-event";
         patch = ./patches/hci-qca-drop-unused-event.patch;
-      }
-      {
-        name = "pinctrl-lpass-lpi-defer-on-clk-timeout";
-        patch = ./patches/pinctrl-lpass-lpi-defer-on-clk-timeout.patch;
       }
       {
         # Report the FP5 sensors' native and active pixel-array geometry so

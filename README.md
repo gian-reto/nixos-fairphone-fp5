@@ -11,7 +11,7 @@ The Fairphone 5 uses a Qualcomm QCM6490 SoC, which is based on the ARM architect
 
 ## Current Status
 
-- Kernel: 7.1.2 ([`sc7280-mainline/linux@17425f5`](https://github.com/sc7280-mainline/linux/commit/17425f528fe51fef6e86847e92baffab3b78623e))
+- Kernel: 7.3.0 ([`sc7280-mainline/linux@1b3c9b3`](https://github.com/sc7280-mainline/linux/commit/1b3c9b318bdc8f8a8f0c54356b2d6f6123714253))
 
 ### Supported Hardware
 
