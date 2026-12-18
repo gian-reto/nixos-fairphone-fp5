@@ -24,7 +24,7 @@ final: prev: {
   uboot-fairphone-fp5 = final.callPackage ../../packages/uboot {};
 
   # Libcamera with Fairphone 5 sensor metadata and tuning profiles.
-  libcamera = final.callPackage ../../packages/libcamera {};
+  libcamera = import ../../packages/libcamera prev.libcamera;
 
   # Protection domain mapper for Qualcomm modems.
   pd-mapper = final.callPackage ../../packages/qrtr/pd-mapper.nix {};
@@ -40,7 +40,4 @@ final: prev: {
 
   # TFTP server over QRTR for Qualcomm modems.
   tqftpserv = final.callPackage ../../packages/qrtr/tqftpserv.nix {};
-
-  # Configure MAC addresses at boot for WiFi and Bluetooth.
-  bootmac = final.callPackage ../../packages/bootmac {};
 }

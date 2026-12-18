@@ -89,11 +89,6 @@ in {
         initrd = {
           enable = true;
 
-          # Initramfs compression. NixOS defaults to `zstd`, but we use `gzip` because the
-          # PostmarketOS kernel doesn't have `CONFIG_RD_ZSTD` enabled and only supports
-          # `CONFIG_RD_GZIP=y` for ramdisk decompression.
-          compressor = "gzip";
-
           # Configure kernel modules in the initramfs for device boot.
           # See: https://gitlab.postmarketos.org/postmarketOS/pmaports/-/blob/master/device/testing/device-fairphone-fp5/modules-initfs.
           availableKernelModules = {
