@@ -1,6 +1,6 @@
 --- a/src/libcamera/sensor/camera_sensor_properties.cpp	2026-07-30 08:22:54.148643244 +0200
 +++ b/src/libcamera/sensor/camera_sensor_properties.cpp	2026-07-30 08:23:21.580594722 +0200
-@@ -335,6 +335,16 @@
+@@ -376,6 +376,16 @@
  				.hblankDelay = 3
  			},
  		} },
@@ -14,10 +14,10 @@
 +				.hblankDelay = 2
 +			},
 +		} },
- 		{ "ov2685", {
- 			.unitCellSize = { 1750, 1750 },
- 			.testPatternModes = {
-@@ -503,6 +513,16 @@
+ 		{ "ov08d10", {
+ 			.unitCellSize = { 1120, 1120 },
+ 			.testPatternModes =  {
+@@ -571,6 +581,16 @@
  			},
  			.sensorDelays = { },
  		} },

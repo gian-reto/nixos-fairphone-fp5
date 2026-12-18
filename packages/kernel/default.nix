@@ -22,8 +22,8 @@
   # Upstream postmarketOS configuration for the SC7280 device, see:
   # https://gitlab.postmarketos.org/postmarketOS/pmaports/-/blob/main/device/community/linux-postmarketos-qcom-sc7280/config-postmarketos-qcom-sc7280.aarch64.
   pmosConfigFile = builtins.fetchurl {
-    url = "https://gitlab.postmarketos.org/postmarketOS/pmaports/-/raw/c9dbdc23ae775aa5cea8b857c123f1696c04528f/device/community/linux-postmarketos-qcom-sc7280/config-postmarketos-qcom-sc7280.aarch64";
-    sha256 = "1vjffmn4wx6b6yxp7cn80qpzm744n8h5wci5xwxrpf5f17rq9w87";
+    url = "https://gitlab.postmarketos.org/postmarketOS/pmaports/-/raw/12ce8b8b6a3eba6f63197b8a7d27442a84eaa98c/device/community/linux-postmarketos-qcom-sc7280/config-postmarketos-qcom-sc7280.aarch64";
+    sha256 = "03zbrfd8vza1r11kddmfl87gfi9fdgdakn1hnzzcl97vhsahbiqr";
   };
 
   # Parse enabled module and built-in options in the same format as nixpkgs.
@@ -67,19 +67,10 @@
     # Enables firewall logging.
     NETFILTER_XT_TARGET_LOG = "m";
 
-    # EFI boot compatibility.
-    #
-    # U-Boot provides the UEFI environment used by systemd-boot.
-    EFI = "y";
-    EFI_STUB = "y";
-    EFI_ZBOOT = "y";
-
     # Misc. features.
     #
     # Required by Waydroid.
     ANDROID_BINDERFS = "y";
-    # Qualcomm modem voice-call audio.
-    SND_SOC_QDSP6_Q6VOICE = "y";
     # Enables DisplayPort Alt Mode negotiation.
     TYPEC_DP_ALTMODE = "y";
   };
