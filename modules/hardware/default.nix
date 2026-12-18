@@ -110,13 +110,8 @@ in {
           # Disable default modules (like `ahci`) that don't exist in our custom kernel.
           includeDefaultModules = false;
 
-          # Use systemd-based stage 1.
-          systemd = {
-            enable = true;
-
-            # The Fairphone 5 has no TPM, and the custom kernel omits TPM drivers.
-            tpm2.enable = false;
-          };
+          # The Fairphone 5 has no TPM, and the custom kernel omits TPM drivers.
+          systemd.tpm2.enable = false;
         };
 
         # GRUB is not used.
