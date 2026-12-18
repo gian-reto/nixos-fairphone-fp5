@@ -63,6 +63,7 @@ in {
     };
 
     image.repart = {
+      enable = true;
       name = "image";
       version = null;
       sectorSize = 4096;
