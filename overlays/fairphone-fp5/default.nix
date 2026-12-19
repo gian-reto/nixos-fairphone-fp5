@@ -26,18 +26,6 @@ final: prev: {
   # Libcamera with Fairphone 5 sensor metadata and tuning profiles.
   libcamera = import ../../packages/libcamera prev.libcamera;
 
-  # Protection domain mapper for Qualcomm modems.
-  pd-mapper = final.callPackage ../../packages/qrtr/pd-mapper.nix {};
-
-  # QMI IDL compiler (build dependency for rmtfs).
-  qmic = final.callPackage ../../packages/qrtr/qmic.nix {};
-
-  # QRTR (Qualcomm IPC Router) userspace tools.
-  qrtr = final.callPackage ../../packages/qrtr/qrtr.nix {};
-
-  # Remote filesystem service for Qualcomm modems.
-  rmtfs = final.callPackage ../../packages/qrtr/rmtfs.nix {};
-
   # TFTP server over QRTR for Qualcomm modems.
-  tqftpserv = final.callPackage ../../packages/qrtr/tqftpserv.nix {};
+  tqftpserv = final.callPackage ../../packages/qrtr/tqftpserv.nix {inherit (prev) tqftpserv;};
 }
