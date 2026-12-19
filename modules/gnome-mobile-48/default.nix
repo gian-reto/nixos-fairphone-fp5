@@ -4,9 +4,9 @@
   pkgs,
   ...
 }: let
-  cfg = config.nixos-fairphone-fp5.gnome-mobile;
+  cfg = config.nixos-fairphone-fp5.gnome-mobile-48;
 in {
-  options.nixos-fairphone-fp5.gnome-mobile = {
+  options.nixos-fairphone-fp5.gnome-mobile-48 = {
     installDefaultApps = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -116,10 +116,10 @@ in {
 
   config = {
     nixpkgs.overlays = [
-      # Downgrade core GNOME packages first, then apply `gnome-mobile` overlay.
+      # Downgrade core GNOME packages first, then apply `gnome-mobile-48` overlay.
       (lib.composeManyExtensions [
         (import ../../overlays/gnome-48)
-        (import ../../overlays/gnome-mobile)
+        (import ../../overlays/gnome-mobile-48)
       ])
     ];
 

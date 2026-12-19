@@ -55,7 +55,7 @@ in {
     });
 
   # Mobile-specific GNOME Settings Daemon package.
-  gnome-settings-daemon-mobile = prev.gnome-settings-daemon.overrideAttrs (old: rec {
+  gnome-settings-daemon-mobile-48 = prev.gnome-settings-daemon.overrideAttrs (old: rec {
     version = "48.mobile.0";
     src = prev.fetchFromGitLab {
       domain = "gitlab.gnome.org";
@@ -74,7 +74,7 @@ in {
 
   # Override `mutter` with mobile-optimized version. This also ensures it uses the mobile GNOME Settings Daemon.
   mutter =
-    (prev.mutter.override {gnome-settings-daemon = final.gnome-settings-daemon-mobile;}).overrideAttrs
+    (prev.mutter.override {gnome-settings-daemon = final.gnome-settings-daemon-mobile-48;}).overrideAttrs
     (old: rec {
       version = "48.mobile.0";
       src = prev.fetchFromGitLab {

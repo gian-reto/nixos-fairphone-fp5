@@ -181,7 +181,7 @@ In some advanced use cases, you might want to change the process of building the
 
 ## Development & Contribution
 
-This flake outputs the `uboot-image` package, as well as `disk-image-minimal` and `disk-image-gnome-mobile` packages for the example host configurations in `./hosts`. These can be built and flashed as described above. By default, the example user is called "admin", and the password is "admin" as well.
+This flake outputs the `uboot-image` package, as well as `disk-image-minimal` and `disk-image-gnome-mobile-48` packages for the example host configurations in `./hosts`. These can be built and flashed as described above. By default, the example user is called "admin", and the password is "admin" as well.
 
 At the moment, the development process is mostly done by changing code, building new images, and then testing them on the device. This can be quite tedious, as the build times are relatively long (even with a remote builder), but for now this is the best way to make sure everything works as expected on the actual hardware.
 
