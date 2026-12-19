@@ -58,6 +58,10 @@ If you're able to connect, you're ready to use the remote builder to build your 
 
 ### Add Module to your NixOS Configuration
 
+`nixosModules.gnome-mobile` and `nixosModules.default` both select the latest GNOME Mobile version (currently 51). To pin version 51, import `nixosModules.gnome-mobile-51` instead. All three use the settings under `nixos-fairphone-fp5.gnome-mobile-51`.
+
+GNOME Mobile 48 is no longer maintained. It remains available as `nixosModules.gnome-mobile-48`, with settings under `nixos-fairphone-fp5.gnome-mobile-48`. Import only one desktop module.
+
 If you want to use NixOS on your own Fairphone 5, the example configurations provided by this repository will probably not be sufficient. Add the Fairphone 5 module to your own configuration and expose the two image artifacts (for the initial flash) like this:
 
 ```nix
@@ -181,7 +185,22 @@ In some advanced use cases, you might want to change the process of building the
 
 ## Development & Contribution
 
-This flake outputs the `uboot-image` package, as well as `disk-image-minimal` and `disk-image-gnome-mobile-48` packages for the example host configurations in `./hosts`. These can be built and flashed as described above. By default, the example user is called "admin", and the password is "admin" as well.
+The example configurations in `./hosts` share the same `uboot-image`. Choose one of the following disk images for the initial flash:
+
+| Package | Desktop |
+| --- | --- |
+| `disk-image-minimal` | No graphical desktop |
+| `disk-image-gnome-mobile` | Latest GNOME Mobile image (currently 51) |
+| `disk-image-gnome-mobile-51` | GNOME Mobile 51 |
+| `disk-image-gnome-mobile-48` | GNOME Mobile 48 (unmaintained) |
+
+The unversioned image follows the same GNOME Mobile version as `nixosModules.gnome-mobile` and `nixosModules.default`. To build the default image:
+
+```sh
+nix build .#packages.aarch64-linux.disk-image-gnome-mobile -o result-disk
+```
+
+The example username and password are both `admin`. Change the password after logging in.
 
 At the moment, the development process is mostly done by changing code, building new images, and then testing them on the device. This can be quite tedious, as the build times are relatively long (even with a remote builder), but for now this is the best way to make sure everything works as expected on the actual hardware.
 

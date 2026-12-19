@@ -32,8 +32,16 @@
         ];
       };
 
-      # Use `gnome-mobile-48` as the default module.
-      default = gnome-mobile-48;
+      # Add the GNOME Mobile 51 desktop to the minimal configuration.
+      gnome-mobile-51 = {
+        imports = [
+          minimal
+          ./modules/gnome-mobile-51
+        ];
+      };
+
+      gnome-mobile = gnome-mobile-51;
+      default = gnome-mobile;
     };
 
     # Builds the persistent U-Boot image flashed to an Android `boot` slot.
@@ -89,6 +97,15 @@
           ];
           pkgs = exampleConfigPkgs;
         };
+        gnome-mobile-51 = nixpkgs.lib.nixosSystem {
+          inherit system;
+
+          modules = [
+            nixosModules.gnome-mobile-51
+            ./hosts/gnome-mobile-51
+          ];
+          pkgs = exampleConfigPkgs;
+        };
         minimal = nixpkgs.lib.nixosSystem {
           inherit system;
 
@@ -99,18 +116,18 @@
           pkgs = exampleConfigPkgs;
         };
       };
+
+      diskImages =
+        nixpkgs.lib.mapAttrs' (name: nixosConfig:
+          nixpkgs.lib.nameValuePair "disk-image-${name}" (mkDiskImage nixosConfig))
+        exampleNixosConfigurations;
     in {
       # Example images built from internal host configs for testing.
       packages =
-        (nixpkgs.lib.foldlAttrs
-          (acc: name: nixosConfig:
-            acc
-            // {
-              "disk-image-${name}" = mkDiskImage nixosConfig;
-            })
-          {}
-          exampleNixosConfigurations)
+        diskImages
         // {
+          # Shorthand for the latest GNOME Mobile image variant.
+          disk-image-gnome-mobile = diskImages.disk-image-gnome-mobile-51;
           uboot-image = mkUbootImage exampleConfigPkgs;
         };
     })
