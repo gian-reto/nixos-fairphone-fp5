@@ -24,16 +24,16 @@
         ];
       };
 
-      # Add the GNOME Mobile desktop to the minimal configuration.
-      gnome-mobile = {
+      # Add the GNOME Mobile 48 desktop to the minimal configuration.
+      gnome-mobile-48 = {
         imports = [
           minimal
-          ./modules/gnome-mobile
+          ./modules/gnome-mobile-48
         ];
       };
 
-      # Use `gnome-mobile` as the default module.
-      default = gnome-mobile;
+      # Use `gnome-mobile-48` as the default module.
+      default = gnome-mobile-48;
     };
 
     # Builds the persistent U-Boot image flashed to an Android `boot` slot.
@@ -80,12 +80,12 @@
 
       # NixOS configurations for building example images for testing.
       exampleNixosConfigurations = {
-        gnome-mobile = nixpkgs.lib.nixosSystem {
+        gnome-mobile-48 = nixpkgs.lib.nixosSystem {
           inherit system;
 
           modules = [
-            nixosModules.gnome-mobile
-            ./hosts/gnome-mobile
+            nixosModules.gnome-mobile-48
+            ./hosts/gnome-mobile-48
           ];
           pkgs = exampleConfigPkgs;
         };

@@ -4,9 +4,9 @@
   pkgs,
   ...
 }: let
-  cfg = config.nixos-fairphone-fp5.gnome-mobile;
+  cfg = config.nixos-fairphone-fp5.gnome-mobile-48;
 in {
-  options.nixos-fairphone-fp5.gnome-mobile = {
+  options.nixos-fairphone-fp5.gnome-mobile-48 = {
     defaultWallpaper = {
       enable = lib.mkOption {
         type = lib.types.bool;

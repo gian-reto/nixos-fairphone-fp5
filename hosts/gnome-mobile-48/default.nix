@@ -9,7 +9,7 @@
   # Disable documentation (hides desktop icon).
   documentation.nixos.enable = false;
 
-  # Core GNOME apps are set by the `gnome-mobile` module. The additional packages
+  # Core GNOME apps are set by the `gnome-mobile-48` module. The additional packages
   # listed here can be seen as an example of other useful apps for mobile use.
   environment.systemPackages = with pkgs; [
     # Miscellaneous packages.
