@@ -15,10 +15,12 @@ stdenvNoCC.mkDerivation {
     hash = "sha256-S/asMJUZgs7W1b83AWGACXdBuEFsQJEnJwRaLiZ8ZGE=";
   };
 
-  # UCM runs the wrapper from the audio service's restricted environment.
+  # The SC7280 7.3 kernel exposes VoiceMMode1 as PCM 6, not 7. Let UCM own both
+  # streams via `dummystreamhack`. `q6voiced` would open the same devices.
   postPatch = ''
     substituteInPlace ucm2/Fairphone/fp5/VoiceCall.conf \
-      --replace-fail 'exec "dummystreamhack-wrapper ' 'exec "${dummystreamhack}/bin/dummystreamhack-wrapper '
+      --replace-fail 'exec "dummystreamhack-wrapper ' 'exec "${dummystreamhack}/bin/dummystreamhack-wrapper ' \
+      --replace-fail 'hw:''${CardId},7' 'hw:''${CardId},6'
   '';
 
   dontBuild = true;

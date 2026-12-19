@@ -174,7 +174,7 @@ In some advanced use cases, you might want to change the process of building the
           # pkgs.kernel-fairphone-fp5
           # pkgs.firmware-fairphone-fp5
           # pkgs.uboot-fairphone-fp5
-          # pkgs.pd-mapper, pkgs.qrtr, pkgs.rmtfs, etc.
+          # pkgs.tqftpserv
         }
         # Your custom configuration...
       ];
