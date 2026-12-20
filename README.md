@@ -22,7 +22,7 @@ The Fairphone 5 uses a Qualcomm QCM6490 SoC, which is based on the ARM architect
 - Cellular modem: Works
 - Screen: Works
 - Sensors: Partially works
-  - Accelerometer: Reports the correct device orientation, but GNOME Mobile 48 autorotate does not work for some reason
+  - Accelerometer: Automatic screen rotation works in GNOME Mobile
   - Ambient light: Detected, but only reports an initial value of 0 lux without useful updates
 - Touchscreen: Works
 - Wi-Fi: Works
@@ -59,8 +59,6 @@ If you're able to connect, you're ready to use the remote builder to build your 
 ### Add Module to your NixOS Configuration
 
 `nixosModules.gnome-mobile` and `nixosModules.default` both select the latest GNOME Mobile version (currently 51). To pin version 51, import `nixosModules.gnome-mobile-51` instead. All three use the settings under `nixos-fairphone-fp5.gnome-mobile-51`.
-
-GNOME Mobile 48 is no longer maintained. It remains available as `nixosModules.gnome-mobile-48`, with settings under `nixos-fairphone-fp5.gnome-mobile-48`. Import only one desktop module.
 
 If you want to use NixOS on your own Fairphone 5, the example configurations provided by this repository will probably not be sufficient. Add the Fairphone 5 module to your own configuration and expose the two image artifacts (for the initial flash) like this:
 
@@ -192,7 +190,6 @@ The example configurations in `./hosts` share the same `uboot-image`. Choose one
 | `disk-image-minimal` | No graphical desktop |
 | `disk-image-gnome-mobile` | Latest GNOME Mobile image (currently 51) |
 | `disk-image-gnome-mobile-51` | GNOME Mobile 51 |
-| `disk-image-gnome-mobile-48` | GNOME Mobile 48 (unmaintained) |
 
 The unversioned image follows the same GNOME Mobile version as `nixosModules.gnome-mobile` and `nixosModules.default`. To build the default image:
 
