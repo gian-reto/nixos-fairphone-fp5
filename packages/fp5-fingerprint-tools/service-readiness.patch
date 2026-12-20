@@ -1,0 +1,55 @@
+Subject: [PATCH] Signal readiness after registering listeners and loading focal32
+
+The upstream commands are bring-up tools. When serving fprintd, a missing
+listener or inaccessible RPMB device is fatal, not a partially usable setup.
+Keep the interactive behaviour for invocations outside systemd.
+
+--- a/ffsupplicant/ffsupplicant.c
++++ b/ffsupplicant/ffsupplicant.c
+@@ -43,6 +43,7 @@
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
++#include <systemd/sd-daemon.h>
+
+ #include <linux/bsg.h>
+ #include <linux/tee.h>
+@@ -889,6 +890,9 @@
+
+ 		if (register_listener(fd, svc[i].id, &svc[i].sb,
+ 				      &svc[i].session)) {
++			if (getenv("NOTIFY_SOCKET"))
++				return 1;
++
+ 			/*
+ 			 * An id already registered, or one TZ will not hand
+ 			 * out, is not fatal when sweeping a range: drop it and
+@@ -911,6 +915,9 @@
+
+ 	printf("waiting for requests\n");
+ 	fflush(stdout);
++	if (rpmb_fd < 0 && getenv("NOTIFY_SOCKET"))
++		return 1;
++	sd_notify(0, "READY=1");
+
+ 	while (!stop) {
+ 		struct {
+--- a/ftharness/ftharness.c
++++ b/ftharness/ftharness.c
+@@ -35,6 +35,7 @@
+ #include <sys/ioctl.h>
+ #include <sys/mman.h>
+ #include <unistd.h>
++#include <systemd/sd-daemon.h>
+
+ #include <linux/tee.h>
+
+@@ -353,7 +354,8 @@
+
+ 	printf("holding the application loaded until terminated\n");
+ 	fflush(stdout);
++	sd_notify(0, "READY=1");
+ 	pause();
+ }
+
+ static void dump(const void *buf, size_t len)
