@@ -17,6 +17,11 @@ final: prev: {
   # Firmware package for Fairphone 5.
   firmware-fairphone-fp5 = final.callPackage ../../packages/firmware {};
 
+  # Fingerprint sensor firmware, secure storage helpers and libfprint driver.
+  focal32-firmware = final.callPackage ../../packages/focal32-firmware {};
+  fp5-fingerprint-tools = final.callPackage ../../packages/fp5-fingerprint-tools {};
+  libfprint-fairphone-fp5 = final.callPackage ../../packages/libfprint {inherit (prev) libfprint;};
+
   # Custom kernel package for Fairphone 5.
   kernel-fairphone-fp5 = final.callPackage ../../packages/kernel {};
 

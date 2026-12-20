@@ -87,7 +87,9 @@ in {
 
       boot = {
         # Use our custom `sc7280-mainline` kernel (see `flake.nix`).
-        kernelPackages = pkgs.linuxPackagesFor pkgs.kernel-fairphone-fp5;
+        kernelPackages = pkgs.linuxPackagesFor (pkgs.kernel-fairphone-fp5.override {
+          withFingerprint = cfg.fingerprint.enable;
+        });
 
         initrd = {
           enable = true;

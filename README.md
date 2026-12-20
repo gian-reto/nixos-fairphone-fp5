@@ -181,6 +181,37 @@ In some advanced use cases, you might want to change the process of building the
 }
 ```
 
+### Fingerprint Reader
+
+You can enable the power-button fingerprint reader with either `nixosModules.minimal` or GNOME Mobile. Add this to your host configuration, allow the unfree [focal32 firmware](https://code.bas.es/marcus/fp5-fingerprint-firmware) (`focal32-firmware`) in Nixpkgs, then rebuild and reboot:
+
+```nix
+{
+  hardware.fairphone5 = {
+    enable = true;
+
+    fingerprint.enable = true;
+  };
+}
+```
+
+**Enroll a finger** in "GNOME Settings → System → Users → Fingerprint Login", or run these commands on the phone as your normal user:
+
+```sh
+fprintd-enroll -f right-thumb
+fprintd-verify -f right-thumb
+```
+
+Touch and lift your thumb repeatedly, varying the angle slightly, until you see `enroll-completed`. Verification should return `verify-match`. On a console without a graphical authentication prompt, use `sudo fprintd-enroll -f right-thumb "$USER"` to enroll for your own account.
+
+**Choose where to use fingerprints.** GNOME with GDM needs no extra configuration. For other login managers or screen lockers, set `security.pam.services.<name>.fprintAuth = true;` using their PAM service name. To enable fingerprints for `sudo` on any desktop or console, add:
+
+```nix
+security.pam.services.sudo.fprintAuth = true;
+```
+
+Only touch the reader for a prompt you initiated. Keep a working password. To remove all your fingerprints, run `fprintd-delete "$USER"` before disabling the reader. Rolling back NixOS does not undo enrollment.
+
 ## Development & Contribution
 
 The example configurations in `./hosts` share the same `uboot-image`. Choose one of the following disk images for the initial flash:

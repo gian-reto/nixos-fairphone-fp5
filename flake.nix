@@ -17,6 +17,7 @@
         imports = [
           ./modules/audio
           ./modules/bootmac
+          ./modules/fingerprint
           ./modules/hardware
           ./modules/modem
           ./modules/qbootctl
