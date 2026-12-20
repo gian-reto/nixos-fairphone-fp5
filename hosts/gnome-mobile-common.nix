@@ -16,12 +16,8 @@
     wl-clipboard # Wayland clipboard util, also used for Waydroid clipboard sharing.
 
     # Apps.
-    dialect # Translation app.
-    firefox-mobile
-    gnome-decoder # QR code scanner & generator.
-    gnome-software
+    gnome-software # Software center.
     resources # System resource monitor.
-    warp # Magic wormhole file transfer.
 
     # GNOME extensions.
     gnomeExtensions.app-hider # Hide desktop icons.
