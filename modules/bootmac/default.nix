@@ -135,9 +135,6 @@ in {
           Environment = "WLAN_TIMEOUT=${toString cfg.timeout}";
         };
       };
-
-      # Ensure bluez is available for btmgmt command (required for Bluetooth).
-      services.blueman.enable = lib.mkIf cfg.bluetooth.enable true;
     })
   ];
 }

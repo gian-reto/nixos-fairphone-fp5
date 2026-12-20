@@ -172,11 +172,10 @@ in {
         after = ["NetworkManager.service"];
       };
 
-    # Enable Bluetooth.
-    hardware.bluetooth = lib.mkIf cfg.bluetooth.enable {
-      enable = true;
-
-      powerOnBoot = cfg.bluetooth.powerOnBoot;
+    # Allow opting out of the hardware and GNOME Bluetooth defaults.
+    hardware.bluetooth = {
+      enable = lib.mkIf (!cfg.bluetooth.enable) false;
+      powerOnBoot = lib.mkDefault cfg.bluetooth.powerOnBoot;
     };
 
     # Enable location services (geoclue) for GNOME.
