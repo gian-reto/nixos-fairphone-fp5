@@ -1,0 +1,27 @@
+Expose the existing power-saving check to Shell via introspection.
+
+--- a/src/backends/meta-monitor-manager-private.h
++++ b/src/backends/meta-monitor-manager-private.h
+@@ -292,9 +292,6 @@
+
+ int64_t             meta_monitor_manager_get_power_save_start_time_us (MetaMonitorManager *manager);
+
+-META_EXPORT_TEST
+-gboolean            meta_monitor_manager_is_power_saving (MetaMonitorManager *monitor_manager);
+-
+ META_EXPORT_TEST
+ void                meta_monitor_manager_set_power_save_mode (MetaMonitorManager *monitor_manager,
+                                                               MetaPowerSave       mode);
+
+--- a/src/meta/meta-monitor-manager.h
++++ b/src/meta/meta-monitor-manager.h
+@@ -55,6 +55,9 @@
+ META_EXPORT
+ gboolean meta_monitor_manager_get_is_builtin_display_on (MetaMonitorManager *manager);
+
++META_EXPORT
++gboolean meta_monitor_manager_is_power_saving (MetaMonitorManager *monitor_manager);
++
+ META_EXPORT
+ void meta_monitor_manager_switch_config (MetaMonitorManager          *manager,
+                                          MetaMonitorSwitchConfigType  config_type);

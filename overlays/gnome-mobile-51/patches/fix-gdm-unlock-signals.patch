@@ -1,0 +1,29 @@
+Only the session unlock dialog provides the clock and deferred action signals.
+
+--- a/js/ui/screenShield.js
++++ b/js/ui/screenShield.js
+@@ -20,6 +20,7 @@
+ import * as SmartcardManager from '../gdm/smartcardManager.js';
+
+ import {adjustAnimationTime} from '../misc/animationUtils.js';
++import {UnlockDialog} from './unlockDialog.js';
+
+ const SCREENSAVER_SCHEMA = 'org.gnome.desktop.screensaver';
+ const LOCK_ENABLED_KEY = 'lock-enabled';
+@@ -603,10 +604,12 @@
+             this._wakeUpScreenId = this._dialog.connect(
+                 'wake-up-screen', this._wakeUpScreen.bind(this));
+
+-            // Back on the clock, the user changed their mind
+-            this._dialog.connect('clock-shown', () => (this._afterUnlock = null));
+-            this._dialog.connect('activate-when-unlocked',
+-                (dialog, callback) => this.runAfterUnlock(callback));
++            if (this._dialog instanceof UnlockDialog) {
++                // Back on the clock, the user changed their mind
++                this._dialog.connect('clock-shown', () => (this._afterUnlock = null));
++                this._dialog.connect('activate-when-unlocked',
++                    (dialog, callback) => this.runAfterUnlock(callback));
++            }
+         }
+
+         this._dialog.allowCancel = allowCancel;
