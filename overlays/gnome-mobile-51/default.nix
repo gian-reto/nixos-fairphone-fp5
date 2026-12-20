@@ -60,6 +60,9 @@ in {
       hash = "sha256-U0M1KfR9V5ij8ZVx9NpIKLseAXfRW+7UcZbR3HDyQsw=";
     };
 
+    # Expose the display power state used by the Shell screen shield below.
+    patches = old.patches ++ [./patches/mutter-expose-power-saving.patch];
+
     # Shell checks Mutter's exact version. Have Mutter check Settings Daemon
     # too.
     mesonFlags = old.mesonFlags ++ ["-Dgsd_lockstep=true"];
@@ -77,6 +80,19 @@ in {
       rev = "b7599c3bef852171106bc20ba089b078788d61c3";
       hash = "sha256-QbCpNzQ9wqewWGSgJGxIStU1oG+XigLRZADceJmpCmA=";
     };
+
+    patches =
+      old.patches
+      ++ [
+        ./patches/fix-screen-shield-power-save.patch
+        ./patches/fix-gdm-unlock-signals.patch
+        ./patches/fix-osk-maximize-flags.patch
+        ./patches/fix-brightness-monitor-id.patch
+
+        ./patches/fix-mobile-password-entry.patch
+        ./patches/improve-mobile-app-grid-spacing.patch
+        ./patches/fp5-panel-height.patch
+      ];
 
     # Nixpkgs patches libshew's GIR installation path during the patch phase.
     prePatch = ''

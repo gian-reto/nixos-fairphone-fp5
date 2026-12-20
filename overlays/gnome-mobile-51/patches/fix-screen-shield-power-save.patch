@@ -1,0 +1,14 @@
+Cancel the unlock prompt when Mutter enters power saving, not on wake.
+
+--- a/js/ui/screenShield.js
++++ b/js/ui/screenShield.js
+@@ -112,8 +112,8 @@
+         // the clock page whenever the display leaves the ON state.
+         this._monitorManager = global.backend.get_monitor_manager();
+         this._monitorManager.connectObject('power-save-mode-changed', () => {
+-            if (this._monitorManager.power_save_mode !== Meta.PowerSaveMode.ON)
++            if (this._monitorManager.is_power_saving())
+                 this.cancelUnlock();
+         }, this);
+
+         this._loginSession = null;

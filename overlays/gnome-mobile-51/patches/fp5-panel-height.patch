@@ -1,0 +1,13 @@
+Leave room for the Fairphone 5 camera cutout above app windows.
+
+--- a/data/theme/gnome-shell-sass/widgets/_panel.scss
++++ b/data/theme/gnome-shell-sass/widgets/_panel.scss
+@@ -155,7 +155,7 @@
+ }
+
+ #uiGroup.xsmall #panel {
+-  height: 2.2em;
++  height: 2.5em;
+
+   .panel-button {
+     border: none;

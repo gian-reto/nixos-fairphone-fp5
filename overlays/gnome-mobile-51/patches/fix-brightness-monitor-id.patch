@@ -1,0 +1,17 @@
+Use non-null EDID fields for both lookup and storage of brightness tuples.
+
+--- a/js/misc/brightnessManager.js
++++ b/js/misc/brightnessManager.js
+@@ -25,9 +25,9 @@
+     static fromMonitor(logicalMonitor) {
+         const monitor = logicalMonitor.get_monitors()[0];
+         return new MonitorId({
+-            vendor: monitor.get_vendor(),
+-            product: monitor.get_product(),
+-            serial: monitor.get_serial(),
++            vendor: monitor.get_vendor() ?? '',
++            product: monitor.get_product() ?? '',
++            serial: monitor.get_serial() ?? '',
+             colorMode: monitor.get_color_mode_string(),
+             connector: monitor.get_connector(),
+         });
