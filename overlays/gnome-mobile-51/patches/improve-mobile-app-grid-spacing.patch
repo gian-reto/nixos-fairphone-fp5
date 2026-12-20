@@ -1,4 +1,4 @@
-Allow the phone grid to distribute spare space between icons as in GNOME Mobile 48.
+Allow the phone grid to distribute spare space between icons.
 
 --- a/data/theme/gnome-shell-sass/widgets/_app-grid.scss
 +++ b/data/theme/gnome-shell-sass/widgets/_app-grid.scss

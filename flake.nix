@@ -24,14 +24,6 @@
         ];
       };
 
-      # Add the GNOME Mobile 48 desktop to the minimal configuration.
-      gnome-mobile-48 = {
-        imports = [
-          minimal
-          ./modules/gnome-mobile-48
-        ];
-      };
-
       # Add the GNOME Mobile 51 desktop to the minimal configuration.
       gnome-mobile-51 = {
         imports = [
@@ -88,15 +80,6 @@
 
       # NixOS configurations for building example images for testing.
       exampleNixosConfigurations = {
-        gnome-mobile-48 = nixpkgs.lib.nixosSystem {
-          inherit system;
-
-          modules = [
-            nixosModules.gnome-mobile-48
-            ./hosts/gnome-mobile-48
-          ];
-          pkgs = exampleConfigPkgs;
-        };
         gnome-mobile-51 = nixpkgs.lib.nixosSystem {
           inherit system;
 

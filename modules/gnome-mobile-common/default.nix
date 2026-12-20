@@ -25,14 +25,12 @@ in {
       type = lib.types.listOf lib.types.package;
       default = with pkgs; [
         # Media apps that are too heavy or desktop-focused.
-        totem # Video player.
         gnome-music # Music player.
 
         # Utilities that aren't useful on mobile.
         simple-scan # Document scanner.
         gnome-system-monitor # System monitor.
         baobab # Disk usage analyzer.
-        evince # Document viewer.
 
         # Desktop-specific tools.
         gnome-connections # Remote desktop client.
@@ -158,14 +156,12 @@ in {
       ++ lib.optionals cfg.installDefaultApps [
         # Mobile-friendly GNOME apps.
         chatty # SMS/MMS messaging app.
-        gnome-console # Terminal.
-        papers # Document viewer.
-        showtime # Video player.
       ];
 
     programs.calls.enable = cfg.installDefaultApps;
 
-    # Ensure ModemManager is started before NetworkManager.
+    # Start ModemManager after NetworkManager and restart it when NetworkManager
+    # restarts.
     systemd.services.ModemManager =
       lib.mkIf (
         config.hardware.fairphone5.enable && config.hardware.fairphone5.modem.enable
