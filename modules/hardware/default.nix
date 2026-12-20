@@ -65,6 +65,9 @@ in {
       system.boot.loader.kernelFile = "vmlinuz.efi";
 
       hardware = {
+        # Provide Bluetooth independently of the desktop environment.
+        bluetooth.enable = lib.mkDefault true;
+
         # Use the matching kernel-built DTB for the bootstrap UKI and later generations.
         deviceTree = {
           enable = true;
