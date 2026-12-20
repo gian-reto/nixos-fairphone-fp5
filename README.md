@@ -20,10 +20,10 @@ The Fairphone 5 uses a Qualcomm QCM6490 SoC, which is based on the ARM architect
 - Bluetooth: Works (with audio support)
 - Camera: Selfie and wide-angle cameras work (quality is not amazing)
 - Cellular modem: Works
+- Flashlight: Works
+- GPS: Works
 - Screen: Works
-- Sensors: Partially works
-  - Accelerometer: Automatic screen rotation works in GNOME Mobile
-  - Ambient light: Detected, but only reports an initial value of 0 lux without useful updates
+- Sensors: All tested ones work (accelerometer, ambient light)
 - Touchscreen: Works
 - Wi-Fi: Works
 
@@ -185,11 +185,11 @@ In some advanced use cases, you might want to change the process of building the
 
 The example configurations in `./hosts` share the same `uboot-image`. Choose one of the following disk images for the initial flash:
 
-| Package | Desktop |
-| --- | --- |
-| `disk-image-minimal` | No graphical desktop |
-| `disk-image-gnome-mobile` | Latest GNOME Mobile image (currently 51) |
-| `disk-image-gnome-mobile-51` | GNOME Mobile 51 |
+| Package                      | Desktop                                  |
+| ---------------------------- | ---------------------------------------- |
+| `disk-image-minimal`         | No graphical desktop                     |
+| `disk-image-gnome-mobile`    | Latest GNOME Mobile image (currently 51) |
+| `disk-image-gnome-mobile-51` | GNOME Mobile 51                          |
 
 The unversioned image follows the same GNOME Mobile version as `nixosModules.gnome-mobile` and `nixosModules.default`. To build the default image:
 
