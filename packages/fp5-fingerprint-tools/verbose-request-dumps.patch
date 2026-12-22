@@ -1,0 +1,40 @@
+Subject: [PATCH] ffsupplicant: restrict request dumps to verbose mode
+
+Keep secure storage requests and RPMB frame details out of the journal
+unless -v is explicitly requested. Still report missing listener buffers.
+
+--- a/ffsupplicant/ffsupplicant.c
++++ b/ffsupplicant/ffsupplicant.c
+@@ -962,25 +962,23 @@ int main(int argc, char **argv)
+ 				cur = &svc[i];
+
+ 		served++;
+-		{
++		if (!cur) {
++			fprintf(stderr, "no buffer for listener %u\n", rx.arg.func);
++		} else if (verbose) {
+ 			uint32_t op = 0;
+
+-			if (cur && cur->sb.size >= 4)
++			if (cur->sb.size >= sizeof(op))
+ 				memcpy(&op, cur->sb.va, sizeof(op));
+
+ 			printf("\n=== request %lu on listener %u, opcode %u "
+ 			       "(generation %u)\n",
+ 			       served, rx.arg.func, op, gen);
+
+-			if (cur && (op == RPMB_OP_READ || op == RPMB_OP_WRITE))
++			if (op == RPMB_OP_READ || op == RPMB_OP_WRITE)
+ 				describe_rpmb(cur->sb.va, cur->sb.size);
++			fflush(stdout);
++			dump(cur->sb.va, cur->sb.size, 256);
+ 		}
+-		if (cur)
+-			dump(cur->sb.va, cur->sb.size, 256);
+-		else
+-			printf("    (no buffer for listener %u?)\n",
+-			       rx.arg.func);
+-		fflush(stdout);
+
+ 		/*
+ 		 * Anything not understood is refused rather than answered
