@@ -1,0 +1,157 @@
+Use the actual preview spacing for the phone carousel. Count movement
+before gesture recognition and accept a short flick or a quarter-page drag.
+Leave the overview edge gestures and longer pans to Shell.
+
+--- a/js/ui/swipeTracker.js
++++ b/js/ui/swipeTracker.js
+@@ -27,6 +27,12 @@
+
+ const GESTURE_FINGER_COUNT = 3;
+
++const CAROUSEL_BEGIN_DISTANCE = 8;
++const CAROUSEL_FLICK_DISTANCE = 12;
++const CAROUSEL_FLICK_VELOCITY = 0.2; // logical pixels per millisecond
++const CAROUSEL_DRAG_FRACTION = 0.25;
++const CAROUSEL_FLICK_TIME = 150; // milliseconds
++
+ // USAGE:
+ //
+ // To correctly implement the gesture, there must be handlers for the following
+@@ -92,6 +98,7 @@
+             allowDrag: true,
+             allowScroll: true,
+             pickupOnPress: true,
++            usePhoneCarousel: null,
+             phase: Clutter.EventPhase.BUBBLE,
+             name: 'SwipeTracker',
+         });
+@@ -112,7 +119,23 @@
+             min_n_points: params.allowDrag ? 1 : GESTURE_FINGER_COUNT,
+             max_n_points: params.allowDrag ? 0 : GESTURE_FINGER_COUNT,
+         });
++        if (params.usePhoneCarousel) {
++            const threshold = this._panGesture.begin_threshold;
++            this._panGesture.connect('should-handle-sequence', (gesture, event) => {
++                this.phoneCarousel = event.type() === Clutter.EventType.TOUCH_BEGIN &&
++                    params.usePhoneCarousel();
++                gesture.begin_threshold = this.phoneCarousel
++                    ? CAROUSEL_BEGIN_DISTANCE : threshold;
++                this._touchStart = event.get_time();
++                return true;
++            });
++        }
+         this._panGesture.connect('may-recognize', () => {
++            if (this.phoneCarousel) {
++                const delta = this._panGesture.get_accumulated_delta_abs();
++                if (Math.abs(delta.get_y()) > Math.abs(delta.get_x()))
++                    return false;
++            }
+             return (this._allowedModes & Main.actionMode) !== 0;
+         });
+         this._panGesture.connect('recognize', this._beginPanGesture.bind(this));
+@@ -239,8 +262,15 @@
+             ? touchpadDistance
+             : this._distance;
+
+-        this._progress += delta / distance;
++        if (this.phoneCarousel) {
++            // Include motion before Clutter recognized the pan.
++            const dx = panGesture.get_accumulated_delta_abs().get_x();
++            this._progress = this._initialProgress + this._getGestureDirFactor() * dx / distance;
++        } else {
++            this._progress += delta / distance;
++        }
+
++        this._progress = Math.clamp(this._progress, this._snapPoints[0], this._snapPoints.at(-1));
+         const prevPoint = this._findPreviousPoint(this._progress);
+         const nextPoint = this._findNextPoint(this._progress);
+         if (prevPoint < this._peekedMinSnapPoint)
+@@ -248,12 +278,25 @@
+         if (nextPoint > this._peekedMaxSnapPoint)
+             this._peekedMaxSnapPoint = nextPoint;
+
+-        this._progress = Math.clamp(this._progress, this._snapPoints[0], this._snapPoints[this._snapPoints.length - 1]);
+-
+         this.emit('update', this._progress);
+     }
+
+     _getEndProgress(velocity, distance, isTouchpad) {
++        if (this.phoneCarousel) {
++            const travel = this._progress - this._initialProgress;
++
++            // Only override a short swipe. Keep momentum for multi-page pans.
++            if (Math.abs(travel) < 1) {
++                const direction = Math.sign(travel);
++                const flick = Math.abs(travel) * distance >= CAROUSEL_FLICK_DISTANCE &&
++                    velocity * direction >= CAROUSEL_FLICK_VELOCITY;
++                const start = this._findClosestPoint(this._initialProgress);
++                const advance = flick || Math.abs(travel) >= CAROUSEL_DRAG_FRACTION;
++                const target = start + (advance ? direction : 0);
++                return this._snapPoints[Math.clamp(target, 0, this._snapPoints.length - 1)];
++            }
++        }
++
+         const threshold = isTouchpad ? VELOCITY_THRESHOLD_TOUCHPAD : VELOCITY_THRESHOLD_TOUCH;
+
+         if (Math.abs(velocity) < threshold)
+@@ -374,6 +417,16 @@
+     }
+
+     _endPanGesture(panGesture) {
++        if (this.phoneCarousel) {
++            // Clutter's velocity history can miss a brief flick between samples.
++            const elapsed = panGesture.get_point_event(-1).get_time() - this._touchStart;
++            const velocity = elapsed > 0 && elapsed <= CAROUSEL_FLICK_TIME
++                ? panGesture.get_accumulated_delta_abs().get_x() / elapsed
++                : panGesture.get_velocity_abs().get_x();
++            this._endGesture(this._getGestureDirFactor() * velocity);
++            return;
++        }
++
+         const velocity = panGesture.get_velocity();
+         const v = this.orientation === Clutter.Orientation.HORIZONTAL
+             ? this._getGestureDirFactor() * velocity.get_x()
+
+--- a/js/ui/workspacesView.js
++++ b/js/ui/workspacesView.js
+@@ -337,6 +337,7 @@
+             }
+         });
+
++        this.workspacePitch = fitSingleWidth + fitSingleSpacing;
+         this.emit('workspace-size-changed', box.get_width());
+     }
+
+@@ -773,6 +774,8 @@
+             Shell.ActionMode.OVERVIEW,
+             {
+                 name: 'WorkspacesView swipe tracker',
++                usePhoneCarousel: () => Main.layoutManager.size_class === SizeClass.XSMALL &&
++                    workspaceManager.layout_rows !== -1,
+             });
+         this._swipeTracker.allowLongSwipes = true;
+         this._swipeTracker.connect('begin', this.workspacesGestureBegin.bind(this));
+@@ -854,7 +857,9 @@
+         const workspace = primaryView.getActiveWorkspace();
+         let distance = 0;
+
+-        if (workspace.has_allocation()) {
++        if (tracker.phoneCarousel && primaryView.workspacePitch > 0) {
++            distance = primaryView.workspacePitch;
++        } else if (workspace.has_allocation()) {
+             const workspaceTransformedExtents = workspace.get_transformed_extents();
+
+             distance = global.workspace_manager.layout_rows === -1
+@@ -958,8 +963,10 @@
+                 view.visible = this._primaryVisible;
+                 this.bind_property('opacity', view, 'opacity', GObject.BindingFlags.SYNC_CREATE);
+                 view.connect('workspace-size-changed', (v, newWidth) => {
+-                    if (this._activeTracker)
+-                        this._activeTracker.distance = newWidth;
++                    if (this._activeTracker) {
++                        this._activeTracker.distance = this._activeTracker.phoneCarousel
++                            ? v.workspacePitch : newWidth;
++                    }
+                 });
+                 this.add_child(view);
+             } else {

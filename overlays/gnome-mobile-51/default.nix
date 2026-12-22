@@ -86,10 +86,16 @@ in {
       ++ [
         # Functionality improvements and bug fixes.
         ./patches/fix-gdm-unlock-signals.patch
+        ./patches/fix-power-button-wake.patch
         ./patches/fix-screen-shield-power-save.patch
+        ./patches/resize-phone-windows-for-keyboard.patch
 
         # UI
         ./patches/fp5-panel-height.patch
+        ./patches/improve-phone-app-grid.patch
+        ./patches/improve-phone-workspace-swipes.patch
+        ./patches/match-gesture-bar-colors.patch
+        ./patches/show-only-phone-favorites.patch
       ];
 
     # Nixpkgs patches libshew's GIR installation path during the patch phase.

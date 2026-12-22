@@ -1,0 +1,265 @@
+Size maximized phone windows to the keyboard's allocated top edge.
+Replace the gesture bar reservation only on the requesting workspace
+and release it when the window loses focus or the keyboard closes.
+
+--- a/js/ui/keyboard.js
++++ b/js/ui/keyboard.js
+@@ -710,7 +710,11 @@
+
+         if (this._currentWindow) {
+             this._currentWindow.connectObject(
+-                'position-changed', () => this.emit('window-moved'), this);
++                'position-changed', () => this.emit('window-moved'),
++                'unmanaging', () => this.emit('window-invalidated'),
++                'workspace-changed', () => this.emit('window-invalidated'),
++                'notify::maximized-vertically', () => this.emit('window-state-changed'),
++                'notify::fullscreen', () => this.emit('window-state-changed'), this);
+         }
+     }
+
+@@ -1404,8 +1408,13 @@
+
+         this._longPressedKeyvals = new Set();
+
++        this._keyboardWindow = null;
+         this._focusTracker = new FocusTracker();
++        const syncWorkArea = () => this._syncWorkArea();
+         this._focusTracker.connectObject(
++            'window-changed', syncWorkArea,
++            'window-invalidated', () => this._clearWorkArea(),
++            'window-state-changed', syncWorkArea,
+             'position-changed', this._onFocusPositionChanged.bind(this),
+             'window-grabbed', this._onFocusWindowMoving.bind(this), this);
+
+@@ -1418,18 +1427,28 @@
+         this._keyboardRequested = false;
+
+         Main.layoutManager.connectObject(
+-            'monitors-changed', this._relayout.bind(this),
++            'monitors-changed', () => {
++                this._relayout();
++                syncWorkArea();
++            },
+             'notify::size-class', () => {
+                 this._updateKeys();
+                 this._relayout();
++                syncWorkArea();
+             },
+             this);
+
+         this._setupKeyboard();
+
++        this.connect('visibility-changed', syncWorkArea);
++        Main.sessionMode.connectObject('updated', syncWorkArea, this);
++        global.workspace_manager.connectObject(
++            'active-workspace-changed', syncWorkArea, this);
++
+         this.opacity = 0;
+         this.translation_y = this.get_preferred_height(-1)[1];
+         this._keyboardHeightNotifyId = this.connect('notify::allocation', () => {
++            syncWorkArea();
+             const monitor = Main.layoutManager.keyboardMonitor;
+             const x = monitor.x;
+             const y = (monitor.y + monitor.height) - this.allocation.get_height();
+@@ -1442,9 +1461,9 @@
+             this.translation_y = this.height;
+         });
+
+-        Main.overview.connect('showing', () => {
+-            this.close(true);
+-        });
++        Main.overview.connectObject(
++            'showing', () => this.close(true),
++            'hidden', syncWorkArea, this);
+
+         this._panGesture = new Clutter.PanGesture({
+             pan_axis: Clutter.PanAxis.Y,
+@@ -1576,6 +1595,7 @@
+     }
+
+     _onDestroy() {
++        this._clearWorkArea();
+         if (this._windowMovedId) {
+             this._focusTracker.disconnect(this._windowMovedId);
+             delete this._windowMovedId;
+@@ -2217,8 +2237,12 @@
+         this._clearShowIdle();
+         this._keyboardRequested = true;
+
+-        if (this._keyboardVisible)
++        if (this._keyboardVisible) {
++            // Only a new open request can transfer the reservation to another app.
++            this._keyboardWindow = this._focusTracker.currentWindow;
++            this._syncWorkArea();
+             return;
++        }
+
+         this._keyboardController.setOskCompletion(true);
+
+@@ -2281,11 +2305,13 @@
+                 this._animateShowComplete();
+             },
+         });
++        this._keyboardWindow = this._focusTracker.currentWindow;
+         this._keyboardVisible = true;
+         this.emit('visibility-changed');
+     }
+
+     _animateShowComplete() {
++        this._syncWorkArea();
+     }
+
+     _animateHide() {
+@@ -2407,7 +2433,52 @@
+         });
+     }
+
++    _isMaximizedPhoneWindow(window) {
++        return Main.layoutManager.size_class === SizeClass.XSMALL &&
++            window?.get_window_type() === Meta.WindowType.NORMAL &&
++            window.get_monitor() === Main.layoutManager.primaryIndex &&
++            window.maximized_vertically && !window.fullscreen;
++    }
++
++    _clearWorkArea() {
++        this._keyboardWindow = null;
++        Main.layoutManager.setKeyboardWorkArea(null);
++    }
++
++    _syncWorkArea() {
++        const window = this._keyboardWindow;
++        const workspace = global.workspace_manager.get_active_workspace();
++        if (!this._keyboardVisible || !window ||
++            window !== this._focusTracker.currentWindow ||
++            window.get_workspace() !== workspace ||
++            !Main.sessionMode.hasWindows || Main.sessionMode.isLocked ||
++            Main.overview.visible) {
++            this._clearWorkArea();
++            return;
++        }
++
++        const layout = Main.layoutManager;
++        if (layout.keyboardIndex !== layout.primaryIndex ||
++            !this._isMaximizedPhoneWindow(window) ||
++            window.is_alien?.() || /^waydroid(?:\.|$)/i.test(window.get_wm_class())) {
++            layout.setKeyboardWorkArea(null);
++            return;
++        }
++
++        if (this._focusWindow)
++            this._setFocusWindow(null);
++
++        // The keyboard box covers the primary monitor. Its child's allocation
++        // excludes the slide animation and includes the keyboard's gesture bar.
++        if (this.has_allocation())
++            layout.setKeyboardWorkArea(workspace, Math.floor(this.allocation.y1));
++    }
++
+     _onFocusWindowMoving() {
++        // A work-area change can itself reposition the maximized window.
++        if (this._isMaximizedPhoneWindow(this._focusTracker.currentWindow))
++            return;
++
+         if (this._focusTracker.currentWindow === this._focusWindow) {
+             // Don't use _setFocusWindow() here because that would move the
+             // window while the user has grabbed it. Instead we simply "let go"
+@@ -2439,7 +2510,7 @@
+     setCursorLocation(window, x, y, w, h) {
+         const monitor = Main.layoutManager.keyboardMonitor;
+
+-        if (window && monitor) {
++        if (window && monitor && !this._isMaximizedPhoneWindow(window)) {
+             const keyboardHeight = this.get_transformed_extents().size.height;
+             const keyboardY1 = (monitor.y + monitor.height) - keyboardHeight;
+
+--- a/js/ui/layout.js
++++ b/js/ui/layout.js
+@@ -161,9 +161,7 @@
+
+         let rect;
+         if (this._workArea) {
+-            const workspaceManager = global.workspace_manager;
+-            const ws = workspaceManager.get_workspace_by_index(0);
+-            rect = ws.get_work_area_for_monitor(index);
++            rect = Main.layoutManager.getWorkAreaForMonitor(index);
+         } else {
+             rect = Main.layoutManager.monitors[index];
+         }
+@@ -247,6 +245,8 @@
+         this.hotCorners = [];
+
+         this._keyboardIndex = -1;
++        this._keyboardWorkspace = null;
++        this._keyboardTop = 0;
+         this._rightPanelBarrier = null;
+
+         this._inOverview = false;
+@@ -1267,10 +1267,7 @@
+     }
+
+     getWorkAreaForMonitor(monitorIndex) {
+-        // Assume that all workspaces will have the same
+-        // struts and pick the first one.
+-        const workspaceManager = global.workspace_manager;
+-        const ws = workspaceManager.get_workspace_by_index(0);
++        const ws = global.workspace_manager.get_active_workspace();
+         return ws.get_work_area_for_monitor(monitorIndex);
+     }
+
+@@ -1306,6 +1303,15 @@
+         return this._findMonitorForIndex(this._findIndexForRect(x, y, 1, 1));
+     }
+
++    setKeyboardWorkArea(workspace, top = 0) {
++        if (workspace === this._keyboardWorkspace && top === this._keyboardTop)
++            return;
++
++        this._keyboardWorkspace = workspace;
++        this._keyboardTop = top;
++        this._queueUpdateRegions();
++    }
++
+     _queueUpdateRegions() {
+         if (!this._updateRegionIdle) {
+             const laters = global.compositor.get_laters();
+@@ -1327,6 +1333,7 @@
+         }
+
+         const struts = [];
++        let bottomPanelStrut = null;
+
+         for (let i = 0; i < this._trackedActors.length; i++) {
+             const actorData = this._trackedActors[i];
+@@ -1390,12 +1397,31 @@
+             const strutRect = new Mtk.Rectangle({x: x1, y: y1, width: x2 - x1, height: y2 - y1});
+             const strut = new Meta.Strut({rect: strutRect, side});
+             struts.push(strut);
++            if (actorData.actor === this.bottomPanelBox)
++                bottomPanelStrut = strut;
+         }
+
++        // Replace the gesture bar only on the workspace that opened the OSK.
+         const workspaceManager = global.workspace_manager;
++        const monitor = this.primaryMonitor;
++        let keyboardStruts = struts;
++        if (monitor && this._keyboardWorkspace &&
++            this._keyboardWorkspace === workspaceManager.get_active_workspace() &&
++            this._keyboardTop > 0 && this._keyboardTop < monitor.height) {
++            const rect = new Mtk.Rectangle({
++                x: monitor.x,
++                y: monitor.y + this._keyboardTop,
++                width: monitor.width,
++                height: monitor.height - this._keyboardTop,
++            });
++            keyboardStruts = struts.filter(s => s !== bottomPanelStrut);
++            keyboardStruts.push(new Meta.Strut({rect, side: Meta.Side.BOTTOM}));
++        }
++
+         for (let w = 0; w < workspaceManager.n_workspaces; w++) {
+             const workspace = workspaceManager.get_workspace_by_index(w);
+-            workspace.set_builtin_struts(struts);
++            workspace.set_builtin_struts(workspace === this._keyboardWorkspace
++                ? keyboardStruts : struts);
+         }
+
+         return GLib.SOURCE_REMOVE;

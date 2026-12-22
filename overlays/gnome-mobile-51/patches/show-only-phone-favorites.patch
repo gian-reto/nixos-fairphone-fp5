@@ -1,0 +1,68 @@
+Load saved favorites on phones and allow pinning from the app menu.
+Keep running apps in the carousel instead of overflowing the dash.
+
+--- a/js/ui/appFavorites.js
++++ b/js/ui/appFavorites.js
+@@ -1,5 +1,3 @@
+-import * as Main from './main.js';
+-import {SizeClass} from './layout.js';
+ import * as MessageTray from './messageTray.js';
+ import Shell from 'gi://Shell';
+ import * as ParentalControlsManager from '../misc/parentalControlsManager.js';
+@@ -18,11 +16,6 @@
+         this._appSystem.connect('installed-changed',
+             () => this._updateFavorites());
+
+-        Main.layoutManager.connect('notify::size-class', () => {
+-            this.reload();
+-            this.emit('changed');
+-        });
+-
+         this.FAVORITE_APPS_KEY = 'favorite-apps';
+         this._favorites = {};
+         global.settings.connect(`changed::${this.FAVORITE_APPS_KEY}`,
+@@ -49,9 +42,6 @@
+     }
+
+     reload() {
+-        if (Main.layoutManager.size_class === SizeClass.XSMALL)
+-            return;
+-
+         const ids = global.settings.get_strv(this.FAVORITE_APPS_KEY);
+         const apps = ids.map(id => this._appSystem.lookup_app(id))
+                       .filter(app => app !== null && this._parentalControlsManager.shouldShowApp(app.app_info));
+
+--- a/js/ui/appMenu.js
++++ b/js/ui/appMenu.js
+@@ -150,7 +150,7 @@
+             global.settings.is_writable('favorite-apps') &&
+             this._parentalControlsManager.shouldShowApp(appInfo);
+
+-        this._toggleFavoriteItem.visible = false;// canFavorite;
++        this._toggleFavoriteItem.visible = !!canFavorite;
+
+         if (!canFavorite)
+             return;
+
+--- a/js/ui/dash.js
++++ b/js/ui/dash.js
+@@ -382,6 +382,9 @@
+         AppFavorites.getAppFavorites().connectObject('changed',
+             () => this._queueRedisplay(), this);
+
++        Main.layoutManager.connectObject('notify::monitor-size',
++            () => this._queueRedisplay(), this);
++
+         Main.overview.connectObject(
+             'item-drag-begin', () => this._onItemDragBegin(),
+             'item-drag-end', () => this._onItemDragEnd(),
+@@ -711,7 +714,8 @@
+     _redisplay() {
+         const favorites = AppFavorites.getAppFavorites().getFavoriteMap();
+
+-        const running = this._appSystem.get_running();
++        const running = Main.layoutManager.monitorSize === 'xsmall'
++            ? [] : this._appSystem.get_running();
+
+         const children = this._box.get_children().filter(actor => {
+             return actor.child &&
