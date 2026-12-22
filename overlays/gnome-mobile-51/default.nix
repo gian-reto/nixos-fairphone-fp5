@@ -1,6 +1,6 @@
 final: prev: let
   # Shell, Mutter and Settings Daemon are released together on `mobile-51`.
-  version = "51.2.mobile.8";
+  version = "51.2.mobile.18";
   fetchMobile = args:
     prev.fetchFromGitLab (args
       // {
@@ -40,8 +40,8 @@ in {
     inherit version;
     src = fetchMobile {
       repo = "gnome-settings-daemon-mobile";
-      rev = "e65bd2ccf038891b0fc1816ae8999d6df8f39257";
-      hash = "sha256-Y6jlpc+lQT9r4moJgdrk7oMaX2e2Y/70ULFCTw1YPZE=";
+      rev = "7108a8976c5b24fd82e26d40f53585adff63cd03";
+      hash = "sha256-8wwEtN3b4FnwT4OIyiURXx4pqBmuPWVY5w0kBVf5m2k=";
     };
 
     postPatch =
@@ -56,8 +56,8 @@ in {
     inherit version;
     src = fetchMobile {
       repo = "mutter-mobile";
-      rev = "075f63e26a4d4ce3bde904b78033982b772abbb7";
-      hash = "sha256-U0M1KfR9V5ij8ZVx9NpIKLseAXfRW+7UcZbR3HDyQsw=";
+      rev = "bc9fd2773f7ceb0b2d7a45c93fb4adca4de0f254";
+      hash = "sha256-mP7P8f6HPylmTP3SjVNmsdhvTNZBPbMrgsbR9XyhlMs=";
     };
 
     # Expose the display power state used by the Shell screen shield below.
@@ -77,20 +77,18 @@ in {
     inherit version;
     src = fetchMobile {
       repo = "gnome-shell-mobile";
-      rev = "b7599c3bef852171106bc20ba089b078788d61c3";
-      hash = "sha256-QbCpNzQ9wqewWGSgJGxIStU1oG+XigLRZADceJmpCmA=";
+      rev = "2eb0d8ebd49f9df86d131dc298f80b939a0c029f";
+      hash = "sha256-Q0M1amo6bery42ztU6/uzklXHk1EobAoZAj/Rz/nebE=";
     };
 
     patches =
       old.patches
       ++ [
-        ./patches/fix-screen-shield-power-save.patch
+        # Functionality improvements and bug fixes.
         ./patches/fix-gdm-unlock-signals.patch
-        ./patches/fix-osk-maximize-flags.patch
-        ./patches/fix-brightness-monitor-id.patch
+        ./patches/fix-screen-shield-power-save.patch
 
-        ./patches/fix-mobile-password-entry.patch
-        ./patches/improve-mobile-app-grid-spacing.patch
+        # UI
         ./patches/fp5-panel-height.patch
       ];
 
