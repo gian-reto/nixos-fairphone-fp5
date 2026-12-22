@@ -13,4 +13,6 @@ libfprint.overrideAttrs {
     rev = "e5912e8fc5f741d787746efcc9a7a70db45808fb";
     hash = "sha256-It402YbvPTYfE53kmCwkWRQcJ4lk/EJNWsz/9cFX8Ic=";
   };
+
+  patches = [./cancellable-sensor-wait.patch];
 }
