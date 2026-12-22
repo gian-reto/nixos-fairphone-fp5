@@ -15,7 +15,10 @@ stdenv.mkDerivation {
     hash = "sha256-JWwvcnRp+bX3d6qdvM82p4E3O9UNTfZ89xUk89Qu/Yg=";
   };
 
-  patches = [./service-readiness.patch];
+  patches = [
+    ./service-readiness.patch
+    ./verbose-request-dumps.patch
+  ];
 
   buildInputs = [systemdLibs];
 
