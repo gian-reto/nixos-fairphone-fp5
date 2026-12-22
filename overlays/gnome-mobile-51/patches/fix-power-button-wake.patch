@@ -1,0 +1,47 @@
+A press that wakes the display must not blank it again on release.
+Keep holding the key for the screenshot chord, but consume both halves
+of a wake-only press even if the long-press timer fires first.
+
+--- a/js/ui/shellDBus.js
++++ b/js/ui/shellDBus.js
+@@ -356,13 +356,11 @@
+     }
+
+     _onAcceleratorDeactivated(action, device, timestamp) {
+-        if (this._droppedAccelerators.delete(action))
+-            return;
+-
+-        // released before the press went out: it goes out now, with the
+-        // release
+-        if (this._heldPowerPress?.action === action)
+-            this._releaseHeldPowerPress();
++        if (this._heldPowerPress?.action === action)
++            this._releaseHeldPowerPress();
++
++        if (this._droppedAccelerators.delete(action))
++            return;
+
+         if (this._heldVolumeUpPress?.action === action) {
+             const locked = Main.sessionMode.isLocked;
+@@ -385,7 +383,8 @@
+     }
+
+     _holdPowerPress(action, device, timestamp, time) {
+-        this._heldPowerPress = {action, device, timestamp, time};
++        const wakeOnly = global.backend.get_monitor_manager().is_power_saving();
++        this._heldPowerPress = {action, device, timestamp, time, wakeOnly};
+         this._heldPowerPress.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
+             POWER_KEY_LONG_PRESS_MS, () => {
+                 this._heldPowerPress.timeoutId = 0;
+@@ -414,7 +413,10 @@
+         if (press.timeoutId)
+             GLib.source_remove(press.timeoutId);
+         this._heldPowerPress = null;
+-        this._emitAcceleratorActivated(press.action, press.device, press.timestamp);
++        if (press.wakeOnly)
++            this._droppedAccelerators.add(press.action);
++        else
++            this._emitAcceleratorActivated(press.action, press.device, press.timestamp);
+     }
+
+     // goes out, or does nothing on the lock screen, its release neither

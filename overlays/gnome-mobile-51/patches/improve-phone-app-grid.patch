@@ -1,0 +1,14 @@
+Give the portrait phone grid breathing room without fixing the column count.
+
+--- a/data/theme/gnome-shell-sass/widgets/_app-grid.scss
++++ b/data/theme/gnome-shell-sass/widgets/_app-grid.scss
+@@ -230,6 +230,9 @@
+     // in portrait, space between the rows as on the home screens of phones,
+     // which shows fewer rows; in landscape, it would cost one of the two rows
+     &.portrait .icon-grid {
++      page-padding-left: $base_margin * 4;
++      page-padding-right: $base_margin * 4;
++      column-spacing: $base_margin * 3;
+       row-spacing: $base_margin * 3;
+       max-row-spacing: $base_margin * 6;
+     }

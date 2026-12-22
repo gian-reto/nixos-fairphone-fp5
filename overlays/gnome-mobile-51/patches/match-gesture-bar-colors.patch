@@ -1,0 +1,29 @@
+Match the gesture bar to Adwaita window backgrounds in both color schemes.
+
+--- a/data/theme/gnome-shell-sass/widgets/_panel.scss
++++ b/data/theme/gnome-shell-sass/widgets/_panel.scss
+@@ -187,21 +187,18 @@
+ }
+
+ #bottomPanelBox {
+-  //background-color: $panel_bg_color;
+-  background-color: #fafafa;
++  background-color: $_base_color_light;
+   height: 18px;
+
+   #bottomPanelLine {
+     width: 100px;
+     height: 3px;
+     border-radius: 9999px;
+- //   background-color: white;
+-    background-color: $panel_bg_color
+-
++    background-color: $dark_5;
+   }
+
+   &.dark-mode-enabled {
+-    background-color: #242424;
++    background-color: $_base_color_dark;
+
+     #bottomPanelLine {
+       background-color: white;
