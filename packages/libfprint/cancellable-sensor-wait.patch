@@ -1,0 +1,187 @@
+Subject: [PATCH] focaltechqsee: interrupt the sensor wait on cancellation
+
+Poll the worker's GCancellable alongside the sensor so a cancelled operation
+does not keep fprintd waiting for a touch or the full 20-second timeout.
+Disarm the interrupt on cancellation, including when a touch races with it.
+
+--- a/libfprint/drivers/focaltechqsee/focaltech-qsee-sensor.h
++++ b/libfprint/drivers/focaltechqsee/focaltech-qsee-sensor.h
+@@ -21,10 +21,12 @@
+
+ /*
+  * Wait for the sensor to report a finger. Returns 1 on an event, 0 on timeout
+- * and -1 on error. A negative timeout waits indefinitely.
++ * and -1 on error or cancellation (ECANCELED). A negative timeout waits
++ * indefinitely.
+  */
+ int focaltech_qsee_sensor_wait (struct focaltech_qsee_sensor *sensor,
+-                                int                           timeout_ms);
++                                int                           timeout_ms,
++                                int                           cancel_fd);
+
+ /* Drop any event already queued, so a wait cannot return a stale one. */
+ void focaltech_qsee_sensor_drain (struct focaltech_qsee_sensor *sensor);
+--- a/libfprint/drivers/focaltechqsee/focaltech-qsee-sensor.c
++++ b/libfprint/drivers/focaltechqsee/focaltech-qsee-sensor.c
+@@ -79,14 +79,18 @@
+
+ int
+ focaltech_qsee_sensor_wait (struct focaltech_qsee_sensor *sensor,
+-                            int                           timeout_ms)
+-{
+-  struct pollfd descriptor = { .fd = sensor->fd, .events = POLLIN };
++                            int                           timeout_ms,
++                            int                           cancel_fd)
++{
++  struct pollfd descriptors[] = {
++    { .fd = sensor->fd, .events = POLLIN },
++    { .fd = cancel_fd, .events = POLLIN },
++  };
+   uint32_t sequence;
+   int ready;
+
+   do
+-    ready = poll (&descriptor, 1, timeout_ms);
++    ready = poll (descriptors, 2, timeout_ms);
+   while (ready < 0 && errno == EINTR);
+
+   if (ready < 0)
+@@ -94,6 +98,18 @@
+   if (ready == 0)
+     return 0;
+
++  /* Cancellation wins if both descriptors became readable together. */
++  if (descriptors[1].revents & POLLIN)
++    {
++      errno = ECANCELED;
++      return -1;
++    }
++  if (!(descriptors[0].revents & POLLIN))
++    {
++      errno = EIO;
++      return -1;
++    }
++
+   /* The event is a sequence number; reading it is what consumes the event. */
+   if (read (sensor->fd, &sequence, sizeof (sequence)) != sizeof (sequence))
+     return -1;
+--- a/libfprint/drivers/focaltechqsee/focaltech-qsee.c
++++ b/libfprint/drivers/focaltechqsee/focaltech-qsee.c
+@@ -425,15 +425,19 @@
+  */
+ static gboolean
+ touch_cycle (FpiDeviceFocaltechQsee *self, guint32 event,
+-             struct focaltech_qsee_event_result *answer, GError **error)
++             struct focaltech_qsee_event_result *answer,
++             GCancellable *cancellable, GError **error)
+ {
+   struct focaltech_qsee_event_result parsed = { 0 };
+   guint8 payload[0x2e0];
+   gint32 result = 0;
+-  int ready;
++  int cancel_fd, ready, saved_errno;
+
+   if (answer)
+     memset (answer, 0, sizeof (*answer));
++
++  if (g_cancellable_set_error_if_cancelled (cancellable, error))
++    return FALSE;
+
+   /*
+    * Arm finger detection for this touch, every touch. The chip only raises
+@@ -456,9 +460,28 @@
+       return FALSE;
+     }
+
+-  ready = focaltech_qsee_sensor_wait (&self->sensor, TOUCH_TIMEOUT_MS);
++  cancel_fd = g_cancellable_get_fd (cancellable);
++  if (cancel_fd < 0)
++    {
++      focaltech_qsee_sensor_disarm (&self->sensor);
++      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED,
++                           "could not get cancellation descriptor");
++      return FALSE;
++    }
++
++  ready = focaltech_qsee_sensor_wait (&self->sensor, TOUCH_TIMEOUT_MS, cancel_fd);
++  saved_errno = errno;
++  g_cancellable_release_fd (cancellable);
++
++  if (g_cancellable_set_error_if_cancelled (cancellable, error))
++    {
++      /* Drop any pending interrupt and its kernel wake lock. */
++      focaltech_qsee_sensor_disarm (&self->sensor);
++      return FALSE;
++    }
+   if (ready < 0)
+     {
++      errno = saved_errno;
+       g_propagate_error (error, io_error ("wait for finger"));
+       return FALSE;
+     }
+@@ -691,7 +714,8 @@
+ }
+
+ static gboolean
+-do_enroll (FpiDeviceFocaltechQsee *self, guint32 *finger, GError **error)
++do_enroll (FpiDeviceFocaltechQsee *self, guint32 *finger,
++           GCancellable *cancellable, GError **error)
+ {
+   struct list_result before = { 0 }, after = { 0 };
+   /* Until the application says otherwise, it wants everything. */
+@@ -744,7 +768,8 @@
+
+       queue_progress (self, FP_FINGER_STATUS_NEEDED, -1, NULL);
+
+-      if (!touch_cycle (self, FOCALTECH_QSEE_EVENT_FINGER_DOWN, &answer, &local))
++      if (!touch_cycle (self, FOCALTECH_QSEE_EVENT_FINGER_DOWN, &answer,
++                        cancellable, &local))
+         {
+           /*
+            * A touch the application would not take is not a failure: the finger
+@@ -834,7 +859,7 @@
+
+ static gboolean
+ do_identify (FpiDeviceFocaltechQsee *self, struct identify_result *out,
+-             GError **error)
++             GCancellable *cancellable, GError **error)
+ {
+   struct focaltech_qsee_event_result answer = { 0 };
+   struct list_result stored = { 0 };
+@@ -861,7 +886,8 @@
+
+   queue_progress (self, FP_FINGER_STATUS_NEEDED, -1, NULL);
+
+-  if (!touch_cycle (self, FOCALTECH_QSEE_EVENT_FINGER_DOWN, &answer, &local))
++  if (!touch_cycle (self, FOCALTECH_QSEE_EVENT_FINGER_DOWN, &answer,
++                    cancellable, &local))
+     {
+       queue_progress (self, FP_FINGER_STATUS_NONE, -1, NULL);
+
+@@ -936,8 +962,6 @@
+   struct worker_data *work = task_data;
+   g_autoptr(GError) error = NULL;
+
+-  (void) cancellable;
+-
+   switch (work->operation)
+     {
+     case WORK_OPEN:
+@@ -1004,7 +1028,7 @@
+       {
+         guint32 *finger = g_new0 (guint32, 1);
+
+-        if (!do_enroll (self, finger, &error))
++        if (!do_enroll (self, finger, cancellable, &error))
+           {
+             g_free (finger);
+             break;
+@@ -1018,7 +1042,7 @@
+       {
+         struct identify_result *identified = g_new0 (struct identify_result, 1);
+
+-        if (!do_identify (self, identified, &error))
++        if (!do_identify (self, identified, cancellable, &error))
+           {
+             g_free (identified);
+             break;
