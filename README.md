@@ -58,7 +58,9 @@ If you're able to connect, you're ready to use the remote builder to build your 
 
 ### Add Module to your NixOS Configuration
 
-`nixosModules.gnome-mobile` and `nixosModules.default` both select the latest GNOME Mobile version (currently 51). To pin version 51, import `nixosModules.gnome-mobile-51` instead. All three use the settings under `nixos-fairphone-fp5.gnome-mobile-51`.
+Choose one Fairphone module: `nixosModules.gnome-mobile` (the default), [`nixosModules.springchick`](#springchick), or `nixosModules.minimal` for a system without a desktop. All three include the hardware configuration.
+
+`nixosModules.gnome-mobile` and `nixosModules.default` follow the latest GNOME Mobile version (currently 51). To pin version 51, import `nixosModules.gnome-mobile-51` instead. All three GNOME entry points use the settings under `nixos-fairphone-fp5.gnome-mobile-51`.
 
 If you want to use NixOS on your own Fairphone 5, the example configurations provided by this repository will probably not be sufficient. Add the Fairphone 5 module to your own configuration and expose the two image artifacts (for the initial flash) like this:
 
@@ -101,6 +103,26 @@ If you want to use NixOS on your own Fairphone 5, the example configurations pro
   };
 }
 ```
+
+### Springchick
+
+To use [Springchick](https://code.bas.es/marcus/springchick), replace `nixosModules.default` in the example above with `nixosModules.springchick`. Keep `hardware.fairphone5.enable = true;` and add your user to the `networkmanager`, `video` and `feedbackd` groups.
+
+**Use a numeric account password for touchscreen unlock.** Phrog asks for your account password at login. Springchick's lock screen uses the same password, but its touch keypad only accepts digits. On an existing installation, change your password with `passwd` before switching. You can also [enroll a fingerprint](#fingerprint-reader).
+
+The screen locks after 60 seconds of inactivity. On battery power the session requests suspend after five minutes. To change these defaults or keep another app running in the background:
+
+```nix
+{
+  programs.springchick.settings = {
+    main.idle_blank_secs = 90;
+    resources.apps."org.signal.Signal" = "throttle"; # Limit CPU use without freezing.
+  };
+  nixos-fairphone-fp5.springchick.autoSuspend.timeout = 600;
+}
+```
+
+Use **Online Accounts** to set up accounts for Contacts, Calendar and compatible mail apps. To supply your own apps instead, set `nixos-fairphone-fp5.springchick.installDefaultApps = false;`. The default apps include Chatty, which currently requires `"olm-3.2.16"` in `nixpkgs.config.permittedInsecurePackages`.
 
 ### Build and Flash Images
 
@@ -183,7 +205,7 @@ In some advanced use cases, you might want to change the process of building the
 
 ### Fingerprint Reader
 
-You can enable the power-button fingerprint reader with either `nixosModules.minimal` or GNOME Mobile. Add this to your host configuration, allow the unfree [focal32 firmware](https://code.bas.es/marcus/fp5-fingerprint-firmware) (`focal32-firmware`) in Nixpkgs, then rebuild and reboot:
+You can enable the power-button fingerprint reader with any Fairphone module. Add this to your host configuration, allow the unfree [focal32 firmware](https://code.bas.es/marcus/fp5-fingerprint-firmware) (`focal32-firmware`) in Nixpkgs, then rebuild and reboot:
 
 ```nix
 {
@@ -195,7 +217,7 @@ You can enable the power-button fingerprint reader with either `nixosModules.min
 }
 ```
 
-**Enroll a finger** in "GNOME Settings → System → Users → Fingerprint Login", or run these commands on the phone as your normal user:
+**Enroll a finger** in **Fingerprints** on Springchick or **GNOME Settings → System → Users → Fingerprint Login** on GNOME. Alternatively, run these commands on the phone as your normal user:
 
 ```sh
 fprintd-enroll -f right-thumb
@@ -204,7 +226,7 @@ fprintd-verify -f right-thumb
 
 Touch and lift your thumb repeatedly, varying the angle slightly, until you see `enroll-completed`. Verification should return `verify-match`. On a console without a graphical authentication prompt, use `sudo fprintd-enroll -f right-thumb "$USER"` to enroll for your own account.
 
-**Choose where to use fingerprints.** GNOME with GDM needs no extra configuration. For other login managers or screen lockers, set `security.pam.services.<name>.fprintAuth = true;` using their PAM service name. To enable fingerprints for `sudo` on any desktop or console, add:
+**Choose where to use fingerprints.** GNOME with GDM and Springchick's lock screen need no extra configuration. Springchick still requires a password at initial login. For other login managers or screen lockers, set `security.pam.services.<name>.fprintAuth = true;` using their PAM service name. To enable fingerprints for `sudo` on any desktop or console, add:
 
 ```nix
 security.pam.services.sudo.fprintAuth = true;
@@ -221,6 +243,7 @@ The example configurations in `./hosts` share the same `uboot-image`. Choose one
 | `disk-image-minimal`         | No graphical desktop                     |
 | `disk-image-gnome-mobile`    | Latest GNOME Mobile image (currently 51) |
 | `disk-image-gnome-mobile-51` | GNOME Mobile 51                          |
+| `disk-image-springchick`     | Springchick                              |
 
 The unversioned image follows the same GNOME Mobile version as `nixosModules.gnome-mobile` and `nixosModules.default`. To build the default image:
 
@@ -228,7 +251,7 @@ The unversioned image follows the same GNOME Mobile version as `nixosModules.gno
 nix build .#packages.aarch64-linux.disk-image-gnome-mobile -o result-disk
 ```
 
-The example username and password are both `admin`. Change the password after logging in.
+Log in as `admin`. The example password is `1234` on Springchick and `admin` on the other images. **Change it immediately** with `passwd`.
 
 At the moment, the development process is mostly done by changing code, building new images, and then testing them on the device. This can be quite tedious, as the build times are relatively long (even with a remote builder), but for now this is the best way to make sure everything works as expected on the actual hardware.
 

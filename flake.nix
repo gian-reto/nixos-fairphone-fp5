@@ -4,13 +4,14 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    springchick.url = "git+https://code.bas.es/marcus/springchick?ref=main&rev=49634c24aba29f4f0f38d8adc9b2c9023347acac";
   };
 
   outputs = {
     nixpkgs,
     flake-utils,
     ...
-  }: let
+  } @ inputs: let
     nixosModules = rec {
       # Complete non-graphical Fairphone 5 configuration.
       minimal = {
@@ -32,8 +33,16 @@
           ./modules/gnome-mobile-51
         ];
       };
-
       gnome-mobile = gnome-mobile-51;
+
+      springchick = {
+        imports = [
+          minimal
+          inputs.springchick.nixosModules.default
+          ./modules/springchick
+        ];
+      };
+
       default = gnome-mobile;
     };
 
@@ -87,6 +96,15 @@
           modules = [
             nixosModules.gnome-mobile-51
             ./hosts/gnome-mobile-51
+          ];
+          pkgs = exampleConfigPkgs;
+        };
+        springchick = nixpkgs.lib.nixosSystem {
+          inherit system;
+
+          modules = [
+            nixosModules.springchick
+            ./hosts/springchick
           ];
           pkgs = exampleConfigPkgs;
         };

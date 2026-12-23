@@ -107,9 +107,20 @@ in {
           serviceConfig.RemainAfterExit = true;
         };
 
-        ModemManager.serviceConfig.ExecStart = lib.mkIf cfg.quickSuspendResume [
-          ""
-          "${config.networking.modemmanager.package}/sbin/ModemManager --test-quick-suspend-resume"
+        ModemManager = lib.mkMerge [
+          {
+            serviceConfig.ExecStart = lib.mkIf cfg.quickSuspendResume [
+              ""
+              "${config.networking.modemmanager.package}/sbin/ModemManager --test-quick-suspend-resume"
+            ];
+          }
+          # Follow NetworkManager restarts on any desktop that uses it.
+          (lib.mkIf config.networking.networkmanager.enable {
+            aliases = ["dbus-org.freedesktop.ModemManager1.service"];
+            wantedBy = ["NetworkManager.service"];
+            partOf = ["NetworkManager.service"];
+            after = ["NetworkManager.service"];
+          })
         ];
 
         "81voltd" = {

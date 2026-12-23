@@ -160,18 +160,6 @@ in {
 
     programs.calls.enable = cfg.installDefaultApps;
 
-    # Start ModemManager after NetworkManager and restart it when NetworkManager
-    # restarts.
-    systemd.services.ModemManager =
-      lib.mkIf (
-        config.hardware.fairphone5.enable && config.hardware.fairphone5.modem.enable
-      ) {
-        aliases = ["dbus-org.freedesktop.ModemManager1.service"];
-        wantedBy = ["NetworkManager.service"];
-        partOf = ["NetworkManager.service"];
-        after = ["NetworkManager.service"];
-      };
-
     # Allow opting out of the hardware and GNOME Bluetooth defaults.
     hardware.bluetooth = {
       enable = lib.mkIf (!cfg.bluetooth.enable) false;
